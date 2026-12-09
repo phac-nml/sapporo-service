@@ -9,8 +9,8 @@
 {
   overlays = [
     (final: prev: {
-      nextflow = inputs.nextflow-pin.legacyPackages.${prev.system}.nextflow.overrideAttrs (oldAttrs: {
-        system = prev.stdenv.system;
+      nextflow = inputs.nextflow-pin.legacyPackages.${prev.stdenv.hostPlatform.system}.nextflow.overrideAttrs (oldAttrs: {
+        system = prev.stdenv.hostPlatform.system;
         postPatch = ''
           substituteInPlace modules/nextflow/src/main/groovy/nextflow/executor/BashWrapperBuilder.groovy \
             --replace-fail "['/bin/bash'," "['${prev.bash}/bin/bash'," \
@@ -32,7 +32,7 @@
   # https://devenv.sh/languages/
   languages.python = {
     enable = true;
-    version = "3.14";
+    package = pkgs.python314;
     uv.enable = true;
   };
 
