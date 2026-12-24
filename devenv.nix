@@ -7,6 +7,8 @@
 }:
 
 {
+  imports = [ ./nix/services/sapporo.nix ];
+
   overlays = [
     (final: prev: {
       nextflow = inputs.nextflow-pin.legacyPackages.${prev.stdenv.hostPlatform.system}.nextflow.overrideAttrs (oldAttrs: {
@@ -49,28 +51,8 @@
     };
   };
 
-  # https://devenv.sh/processes/
-  processes.sapporo = {
-    exec = "${config.outputs.sapporo-service}/bin/sapporo";
-    ports.http.allocate = 1122;
-    env.PYTHONPATH = "${config.outputs.sapporo-service}/${config.languages.python.package.sitePackages}";
-    env.SKIP_CHOWN_OUTPUTS = "True";
-    env.SAPPORO_HOST = "0.0.0.0";
-    env.SAPPORO_PORT = builtins.toString config.processes.sapporo.ports.http.value;
-    env.SAPPORO_DEBUG = "True";
-    env.SAPPORO_RUN_SH = "${config.outputs.run-irida-next}/bin/run.sh";
-    env.SAPPORO_RUN_DIR = "${config.devenv.state}/sapporo-runs";
-  };
-
-  # https://devenv.sh/tasks/
-  tasks."sapporo:setup-data" = {
-    exec = ''
-      mkdir -p sapporo-runs/.nextflow
-      printf "docker {\n\tenabled = true\n\trunOptions = '--network host'\n}" > sapporo-runs/.nextflow/config
-    '';
-    cwd = "${config.devenv.state}";
-    before = [ "devenv:processes:sapporo" ];
-  };
+  # https://devenv.sh/services/
+  services.sapporo.enable = true;
 
   # See full reference at https://devenv.sh/reference/options/
 }
