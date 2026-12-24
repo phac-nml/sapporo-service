@@ -10,6 +10,19 @@ with lib;
 let
   cfg = config.services.sapporo;
   port = config.processes.sapporo.ports.http.value;
+
+  # Sapporo runs SAPPORO_RUN_SH via a hardcoded /bin/bash (bash 3.2 on macOS),
+  # which can't parse run.sh's `[[ -v VAR ]]` (bash >= 4.2), so runs stay
+  # QUEUED. Point it at a wrapper that execs run.sh under Nix bash instead.
+  runSh =
+    if pkgs.stdenv.isDarwin then
+      toString (
+        pkgs.writeShellScript "sapporo-run-sh" ''
+          exec ${getExe pkgs.bash} ${escapeShellArg cfg.runSh} "$@"
+        ''
+      )
+    else
+      cfg.runSh;
 in
 {
   options.services.sapporo = {
@@ -26,7 +39,7 @@ in
       type = types.str;
       default = "${config.outputs.run-irida-next}/bin/run.sh";
       defaultText = literalExpression ''"''${config.outputs.run-irida-next}/bin/run.sh"'';
-      description = "Path to the run.sh script used to execute workflows (SAPPORO_RUN_SH).";
+      description = "Path to the run.sh script used to execute workflows (SAPPORO_RUN_SH). On macOS it is wrapped to run under Nix bash.";
     };
 
     host = mkOption {
@@ -88,7 +101,7 @@ in
         SAPPORO_HOST = cfg.host;
         SAPPORO_PORT = toString port;
         SAPPORO_DEBUG = if cfg.debug then "True" else "False";
-        SAPPORO_RUN_SH = cfg.runSh;
+        SAPPORO_RUN_SH = runSh;
         SAPPORO_RUN_DIR = cfg.runDir;
       }
       // cfg.extraEnv;
